@@ -23,3 +23,58 @@ inline fun <T> Sequence<T>.splitWhen(crossinline splitOnElement: (T) -> Boolean)
 fun Iterable<String>.splitEmptyLines() = asSequence().splitWhen { it.isEmpty() }
 
 fun Sequence<String>.splitEmptyLines() = splitWhen { it.isEmpty() }
+
+/**
+ * Transpose the list.
+ *
+ * For example, from:
+ *
+ * ```
+ * [ { 1, 2, 3 },
+ *   { 4, 5, 6 },
+ *   { 7, 8, 9 } ]
+ * ```
+ *
+ * into:
+ *
+ * ```
+ * [ { 1, 4, 7 },
+ *   { 2, 5, 8 },
+ *   { 3, 6, 9 } ]
+ * ```
+ */
+inline fun <reified T, L : Iterable<T>> Iterable<L>.transpose(): List<List<T?>> {
+    // measure
+    val self = this.map { it.toList() }.toList()
+    val width = self.maxOf { it.count() }
+    val height = self.count()
+    // construct
+    return List(width) { y ->
+        List(height) { x ->
+            self.getOrNull(x)?.getOrNull(y)
+        }
+    }
+}
+
+/**
+ * Ensure that all inner lists has a same element count.
+ */
+fun <T> List<List<T?>>.ensureMatrix(): List<List<T>> {
+    val width = maxOf { it.size }
+    forEachIndexed { index, row ->
+        check(row.size == width) { "Row $index has insufficient elements ${row.size}, expected $width" }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    return this as List<List<T>>
+}
+
+fun Iterable<Int>.sumToLong(): Long = fold(0L) { sum, element -> sum + element }
+
+fun Iterable<Int>.mulToLong(): Long = fold(1L) { sum, element -> sum * element }
+
+@JvmName("longSumToLong")
+fun Iterable<Long>.sumToLong(): Long = fold(0L) { sum, element -> sum + element }
+
+@JvmName("longMulToLong")
+fun Iterable<Long>.mulToLong(): Long = fold(1L) { sum, element -> sum * element }
