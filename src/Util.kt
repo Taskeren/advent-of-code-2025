@@ -78,3 +78,9 @@ fun Iterable<Long>.sumToLong(): Long = fold(0L) { sum, element -> sum + element 
 
 @JvmName("longMulToLong")
 fun Iterable<Long>.mulToLong(): Long = fold(1L) { sum, element -> sum * element }
+
+inline fun <K, V, KR> List<Pair<K, V>>.mapKeys(crossinline transform: (K, V) -> KR): List<Pair<KR, V>> =
+    map { (key, value) -> transform(key, value) to value }
+
+inline fun <K, V, VR> List<Pair<K, V>>.mapValues(crossinline transform: (K, V) -> VR): List<Pair<K, VR>> =
+    map { (key, value) -> key to transform(key, value) }

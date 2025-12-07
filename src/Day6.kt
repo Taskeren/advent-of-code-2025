@@ -1,13 +1,25 @@
 fun main() {
     val input =
-        p1
-            .lineSequence()
-            .map { line -> line.trim().replace(Regex(" +"), " ").split(' ') }
-            .toList()
+        getInput()
             .transpose()
             .ensureMatrix()
-            .map { row -> row.last() to row.dropLast(1).map { it.toInt() } }
-            .onEach { println(it) }
+            .map { row -> row.last() to row.dropLast(1) }
+            .mapKeys { key, _ -> key.trim() }
+            .mapValues { _, rows ->
+                val maxLength = rows.maxOf { it.length }
+                List(maxLength) { i ->
+                    val col = maxLength - i - 1 // take the n-th character of the str
+                    buildString {
+                        // take the last n-th character to the string if existent
+                        rows.forEach {
+                            if (col in it.indices) {
+                                val c = it[col]
+                                if (c.isDigit()) append(c)
+                            }
+                        }
+                    }.trim().toInt()
+                }
+            }.onEach { println(it) }
 
     val result =
         input
@@ -19,6 +31,53 @@ fun main() {
                 }
             }.sumToLong()
     println("Result: $result")
+}
+
+private fun getInput(): List<List<String>> {
+    val lines = p1.lines()
+    // all lines are expected to have a same length
+    val length = lines.first().length
+
+	/*
+
+	Line 0: 87 12 1179   68  3 5  681 751 36 537 35  25 957  4578 75
+         1: 61 88 884   877  6 6  258 735 86 878 17 777 3114 4722 486
+         2: 79 46 491  5165 56 29 831 926 4  241 82 219 2149 433  772
+         3: 73  4 77   4891 51 42   4 193 9    2  7 299 9878 537  2222
+         4: *  *  +    +    *  +  +   *   *  *   +  +   +    +    +
+    Cursor: ^-- save to buf          ^-- dump and clear the buf       ^-- the final dump because there's no additional empty column
+
+    Read the characters one by one, and save them to the buffer.
+    Once find a column that in all lines it's a whitespace, dump the collected chars and clear the buf.
+
+	 */
+
+    val buf = Array(lines.size) { StringBuffer() }
+    val result = Array(lines.size) { mutableListOf<String>() }
+    for (charIndex in 0 until length) {
+        if (lines.all { it[charIndex] == ' ' }) { // separating line (all empty chars)
+            for (lineIndex in lines.indices) {
+                // dump the collected chars
+                val buffer = buf[lineIndex]
+                result[lineIndex] += buffer.toString()
+                buffer.setLength(0) // clear
+            }
+        } else {
+            for (lineIndex in lines.indices) {
+                // append the current char
+                buf[lineIndex].append(lines[lineIndex][charIndex])
+            }
+        }
+    }
+    // final dump
+    for (lineIndex in lines.indices) {
+        // dump the collected chars
+        val buffer = buf[lineIndex]
+        result[lineIndex] += buffer.toString()
+        buffer.setLength(0) // clear
+    }
+
+    return result.toList()
 }
 
 private val p0 =
