@@ -84,3 +84,18 @@ inline fun <K, V, KR> List<Pair<K, V>>.mapKeys(crossinline transform: (K, V) -> 
 
 inline fun <K, V, VR> List<Pair<K, V>>.mapValues(crossinline transform: (K, V) -> VR): List<Pair<K, VR>> =
     map { (key, value) -> key to transform(key, value) }
+
+fun <A, R> ((A) -> R).memoize(): ((A) -> R) {
+    val cache = mutableMapOf<A, R>()
+    return { a -> cache.getOrPut(a) { this(a) } }
+}
+
+fun <A1, A2, R> ((A1, A2) -> R).memoize(): ((A1, A2) -> R) {
+    val cache = mutableMapOf<A1, (A2) -> R>()
+    return { a1, a2 -> cache.getOrPut(a1) { { a2: A2 -> this(a1, a2) }.memoize() }(a2) }
+}
+
+fun <A1, A2, A3, R> ((A1, A2, A3) -> R).memoize(): ((A1, A2, A3) -> R) {
+    val cache = mutableMapOf<A1, (A2, A3) -> R>()
+    return { a1, a2, a3 -> cache.getOrPut(a1) { { a2: A2, a3: A3 -> this(a1, a2, a3) }.memoize() }(a2, a3) }
+}

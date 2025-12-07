@@ -1,53 +1,28 @@
-val p get() = p1.lines()
-
 fun main() {
-    var splitCount = 0
+    val p = p1.lines()
 
-    val firstLine = p.first()
-    var beamIndices = listOf(firstLine.indexOf('S'))
+    // used to cache the result of certain input
+    // because the return value won't change if the input is same
+    val cache = mutableMapOf<Pair<Int, Int>, Long>()
 
-    p.forEach { line ->
-        val nextBeamIndices = mutableListOf<Int>()
-        line.forEachIndexed { index, ch ->
-            if (index in beamIndices) {
-                if (ch == '^') { // doesn't have splitter, continue
-                    nextBeamIndices += index - 1
-                    nextBeamIndices += index + 1
-                    splitCount++
-                } else { // has splitter, split!
-                    nextBeamIndices += index
-                }
-            }
-        }
-        // visual
-        line
-            .toCharArray()
-            .apply {
-                nextBeamIndices.forEach { index ->
-                    if (index in this.indices) {
-                        this[index] = '|'
-                    }
-                }
-            }.concatToString()
-            .let { println(it) }
-        beamIndices = nextBeamIndices
-    }
-
-    println("Result: $splitCount")
-}
-
-private fun countTimeline(
-    startAtLine: Int,
-    beamAt: Int,
-): Int {
-    if (startAtLine >= p.size) return 1
-    for (lineIndex in startAtLine..<p.size) {
-        val line = p[lineIndex]
-        if (line[beamAt] == '^') {
-            return countTimeline(startAtLine + 1, beamAt - 1) + countTimeline(startAtLine + 1, beamAt + 1)
+    fun countTimeline(
+        lineAt: Int,
+        beamAt: Int,
+    ): Long {
+        if (cache.contains(lineAt to beamAt)) return cache[lineAt to beamAt]!!
+        if (lineAt >= p.size) return 1
+        if (p[lineAt][beamAt] == '^') {
+            println("Forking at line $lineAt at $beamAt")
+            return countTimeline(lineAt + 1, beamAt - 1).also { cache[lineAt to beamAt] = it } +
+                countTimeline(lineAt + 1, beamAt + 1).also { cache[lineAt to beamAt] = it }
+        } else {
+            return countTimeline(lineAt + 1, beamAt).also { cache[lineAt to beamAt] = it }
         }
     }
-    return 1
+
+    val beamIndex = p.first().indexOf('S')
+    val result = countTimeline(0, beamIndex)
+    println("Result: $result")
 }
 
 private val p0 =
