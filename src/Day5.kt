@@ -26,8 +26,36 @@ fun main() {
         }
     }
 
-    val result = indices.count { i -> ranges.any { i in it } }
-    println("Result: $result")
+    var rs = ranges.toMutableList()
+    var count = 0L
+    while (rs.isNotEmpty()) {
+        val r = rs.removeFirst()
+        count += (r.last - r.first + 1)
+        if (count < 0) throw Exception("Overflow")
+        rs = rs.flatMapTo(mutableListOf()) { it - r }
+    }
+
+    println("Result: $count")
+}
+
+operator fun LongRange.minus(other: LongRange): List<LongRange> {
+    if (other.first <= this.first && this.last <= other.last) {
+        // the other is larger than this
+        return listOf()
+    }
+    if (other.first !in this && other.last !in this) {
+        // this has no intersection with other
+        return listOf(this)
+    }
+
+    val result = mutableListOf<LongRange>()
+    if (this.first < other.first) {
+        result += this.first..<other.first
+    }
+    if (other.last < this.last) {
+        result += other.last + 1..this.last
+    }
+    return result
 }
 
 private val p0 =
